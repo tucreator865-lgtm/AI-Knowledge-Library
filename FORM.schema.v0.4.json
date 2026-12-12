@@ -1,0 +1,2363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NoteList Repository LEGO Catalog — v0.4 (LEGO First · Direct Sources · Original Names)",
+  "description": "Hợp đồng kết quả nghiên cứu một repository theo mục tiêu LEGO First: nhận diện, phân rã, phân loại cố định, truy xuất mã nguồn gốc và phụ thuộc upstream; cuối cùng mới tổng hợp thẻ thông tin nền. Không yêu cầu thiết kế pipeline mới, hướng dẫn cài đặt dài hoặc diễn giải tổng quan lặp lại. null = chưa rõ hoặc không áp dụng (ghi lý do); [] = chưa có mục được xác định trong phạm vi khảo sát. Không bịa nguồn. Thứ tự trường chỉ định thứ tự trình bày mong muốn; trình tự nghiên cứu phải được quy định thêm trong PROMPT.md. Validator ngoài schema kiểm ID, JSON Pointer, độ phủ và nguồn. V0.4: tên gốc ưu tiên tuyệt đối; resource_locator/locator là URL chính trực tiếp, source_links phân vai, evidence là căn cứ dùng chung. Không bổ sung hashtag trong schema này.",
+  "$comment": "Trình tự nghiên cứu đề xuất: khảo sát định danh/cây thư mục tối thiểu (không viết hồ sơ nền) → components + groups → external_dependencies + relations + evidence (ghi bằng chứng đồng thời khi phát hiện) → scope + gaps + risks + validation → repository + summary. Không tái phân tích chỉ để điền summary. composition_opportunities là tùy chọn theo yêu cầu riêng. Khi phát hiện từng LEGO, ghi ngay tên gốc, URL trực tiếp, vai trò nguồn và ID bằng chứng. Không đợi đến mục evidence mới định vị nguồn.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "0.4.0"
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/component"
+      },
+      "description": "TRỌNG TÂM 01 — Danh mục LEGO đã phát hiện. Một LEGO là một đơn vị có ý nghĩa kỹ thuật, không mặc định một file. Ưu tiên tài nguyên phục vụ video, motion, audio và AI. Phân loại theo enum cố định; ghi bằng chứng ngay khi nghiên cứu. Không giới hạn số LEGO tùy tiện."
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/group"
+      },
+      "description": "TRỌNG TÂM 02 — Nhóm các biến thể/tài nguyên cùng họ; tham chiếu ID, không lặp hồ sơ LEGO."
+    },
+    "external_dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/external"
+      },
+      "description": "TRỌNG TÂM 03 — Nguồn upstream, model, thư viện, API, asset và công cụ có liên hệ thực tế với LEGO. Ghi đường dẫn đích và bằng chứng quan hệ; chưa tìm được phải đánh dấu unresolved, không suy đoán URL."
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relation"
+      },
+      "description": "TRỌNG TÂM 04 — Liên kết đã phát hiện giữa LEGO và nguồn phụ thuộc. Phân biệt quan hệ thực tế với suy luận; không tạo quan hệ chỉ vì hai công cụ cùng lĩnh vực."
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/evidence"
+      },
+      "description": "TRỌNG TÂM 05 — Kho bằng chứng dùng chung, ưu tiên URL theo commit và số dòng. Mỗi dữ kiện quan trọng tham chiếu bằng fact_sources hoặc trường bằng chứng tương ứng. Không tạo dữ liệu giả để lấp chỗ trống. URL bằng chứng không thay thế URL trực tiếp ở LEGO; evidence_ids và fact_sources liên kết đến id của mục này."
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "access": {
+          "type": "string",
+          "enum": [
+            "full_checkout",
+            "partial_checkout",
+            "remote_partial",
+            "docs_only",
+            "unavailable"
+          ]
+        },
+        "inventory_method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inventory_complete": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scope_item"
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "inventory_unit": {
+          "type": "string",
+          "enum": [
+            "git_blob",
+            "file",
+            "group",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "total_source_files": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "access",
+        "inventory_method",
+        "inventory_complete",
+        "items",
+        "limitations",
+        "inventory_unit",
+        "total_source_files"
+      ],
+      "additionalProperties": false,
+      "description": "Kiểm kê phạm vi, số lượng file và độ đọc nội dung. Ghi nhận trong quá trình nghiên cứu; trình bày sau danh mục LEGO. Không đồng nhất kiểm kê đường dẫn với phân tích nội dung."
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gap"
+      },
+      "description": "Các phần chưa đọc/chưa xác minh; báo cáo trung thực, không tự suy đoán để lấp thiếu."
+    },
+    "risks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/risk"
+      },
+      "description": "Chỉ ghi rủi ro cụ thể liên quan đến nguồn, quyền sử dụng, khả năng khai thác hoặc độ tin cậy; tránh audit dài không phục vụ danh mục."
+    },
+    "composition_opportunities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pipeline"
+      },
+      "description": "TÙY CHỌN — Chỉ sinh khi người dùng yêu cầu đề xuất lắp ghép. Không phải mục tiêu mặc định của catalog; bỏ trường nếu không được yêu cầu."
+    },
+    "validation": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "type": "string",
+          "enum": [
+            "complete_within_scope",
+            "partial",
+            "blocked"
+          ]
+        },
+        "scope_counts": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "indexed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "analyzed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "deferred": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "excluded": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unavailable": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "total",
+            "indexed",
+            "analyzed",
+            "deferred",
+            "excluded",
+            "unavailable"
+          ],
+          "additionalProperties": false
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "pass",
+                  "fail",
+                  "not_run",
+                  "not_applicable"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "result",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "remaining_work": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "result",
+        "scope_counts",
+        "checks",
+        "remaining_work"
+      ],
+      "additionalProperties": false,
+      "description": "Kết quả kiểm định phạm vi, nguồn và tham chiếu. Không báo pass cho kiểm tra chưa chạy."
+    },
+    "repository": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Tên repository theo metadata chính thức của nguồn, giữ chính tả tác giả."
+        },
+        "technical_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Mô tả kỹ thuật linh hoạt, không dùng làm taxonomy LEGO."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+        },
+        "canonical_id": {
+          "type": "string",
+          "pattern": "^github:[a-z0-9_.-]+/[a-z0-9_.-]+$",
+          "description": "GitHub owner/repo viết thường. Importer tự tính từ URL và đối chiếu; không dùng tên file báo cáo."
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "commit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{40}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "research",
+              "content_script",
+              "nlp_text",
+              "image",
+              "tts_voice",
+              "stt_subtitle",
+              "music_audio",
+              "video_generation",
+              "video_editing",
+              "motion_animation",
+              "3d_vfx",
+              "podcast",
+              "web_ui",
+              "publishing",
+              "agent_automation",
+              "infrastructure",
+              "other"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "analysis_date": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source_link"
+          },
+          "minItems": 1
+        },
+        "fact_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_source"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "name",
+        "technical_types",
+        "url",
+        "canonical_id",
+        "branch",
+        "commit",
+        "domains",
+        "analysis_date",
+        "source_links",
+        "fact_sources"
+      ],
+      "additionalProperties": false,
+      "description": "HỒ SƠ NỀN 01 — Định danh, tên, URL, commit, kiểu kỹ thuật và lĩnh vực. Thu thập tối thiểu khi bắt đầu để định vị nguồn nhưng chỉ tổng hợp ở cuối kết quả."
+    },
+    "summary": {
+      "type": "object",
+      "description": "HỒ SƠ NỀN 02 — Thẻ tổng quan ngắn theo mẫu NoteList. Tên lấy từ repository.name, dòng loại kỹ thuật từ repository.technical_types; không lưu lặp. Chỉ tổng hợp sau khi nghiên cứu LEGO, không nghiên cứu lại để viết tổng quan dài.",
+      "properties": {
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Mô tả sản phẩm và giá trị chính bằng 1–2 câu ngắn; tổng hợp từ LEGO/bằng chứng đã có, không viết lại báo cáo."
+        },
+        "technologies": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "Công nghệ nền đã xác định, ví dụ ngôn ngữ, framework, engine hoặc runtime. Chỉ chọn thành phần tiêu biểu."
+        },
+        "integrations": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "Các hình thức hoặc giao diện tích hợp tiêu biểu: CLI, SDK, API, MCP, UI, plugin, v.v.; không tự gán."
+        },
+        "capabilities": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "Năng lực chính đã nhận diện, dùng nhãn ngắn; không sao chép toàn bộ danh mục LEGO."
+        },
+        "operation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Hình thức vận hành thực tế: local, cloud, hybrid, offline có điều kiện, hoặc thông tin chưa xác minh."
+        },
+        "cost": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Chi phí/điều kiện sử dụng đã xác minh; phân biệt miễn phí mã nguồn, license, phí API/model nếu liên quan."
+        },
+        "dependencies": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Tóm tắt phụ thuộc thiết yếu, đặc biệt việc có bắt buộc AI/API/dịch vụ ngoài hay không; không liệt kê lại toàn bộ external_dependencies."
+        },
+        "fact_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_source"
+          },
+          "minItems": 1,
+          "description": "Gắn JSON Pointer cho từng dữ kiện độc lập: /description, /technologies/0, /integrations/0, /capabilities/0, /operation, /cost, /dependencies. Dữ kiện chưa rõ dùng null và trạng thái unverified có lý do. Trường không áp dụng đánh dấu not_applicable. Không dùng nguồn tổng quát không chứng minh nhận định."
+        }
+      },
+      "required": [
+        "description",
+        "technologies",
+        "integrations",
+        "capabilities",
+        "operation",
+        "cost",
+        "dependencies",
+        "fact_sources"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "components",
+    "groups",
+    "external_dependencies",
+    "relations",
+    "evidence",
+    "scope",
+    "gaps",
+    "risks",
+    "validation",
+    "repository",
+    "summary"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "component": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Tên chính: giữ nguyên chính tả, hoa/thường và namespace do tác giả/nhà phát hành công bố; nếu không có tên riêng, ưu tiên định danh nguồn có thật. Chỉ đặt tên mô tả khi không có tên phù hợp; không tự đặt tên cho tài nguyên upstream đã có tên."
+        },
+        "original_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Tên gốc chính xác theo nguồn, hoặc định danh code/package/model thực tế. null nếu tên do người phân tích đặt hoặc chưa xác minh. Không dịch, không sửa tên gốc."
+        },
+        "name_origin": {
+          "enum": [
+            "author_defined",
+            "source_identifier",
+            "analyst_assigned",
+            "unverified"
+          ],
+          "description": "author_defined: tên tác giả công bố; source_identifier: symbol/package/model ID thực tế; analyst_assigned: nhãn mô tả do phân tích đặt vì không có tên riêng phù hợp trong nguồn đã đọc; unverified: chưa đủ căn cứ tên. Không coi nhãn phân tích là tên chính thức."
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "function",
+            "algorithm",
+            "processing_logic",
+            "math",
+            "skill",
+            "persona",
+            "prompt",
+            "knowledge",
+            "workflow",
+            "model",
+            "asset",
+            "template",
+            "connector",
+            "data_contract",
+            "engine",
+            "evaluation_rule",
+            "other"
+          ],
+          "description": "Danh mục cấp chính cố định (16 loại + other). other là hàng chờ phân loại; custom_type là đề xuất nhãn, không tự tạo category."
+        },
+        "custom_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "subsystem",
+            "component",
+            "technique",
+            "implementation",
+            "resource"
+          ]
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "research",
+              "content_script",
+              "nlp_text",
+              "image",
+              "tts_voice",
+              "stt_subtitle",
+              "music_audio",
+              "video_generation",
+              "video_editing",
+              "motion_animation",
+              "3d_vfx",
+              "podcast",
+              "web_ui",
+              "publishing",
+              "agent_automation",
+              "infrastructure",
+              "other"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Nêu công việc cụ thể LEGO thực hiện, không diễn giải dài về repository."
+        },
+        "mechanism": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Nguyên lý hoặc logic đặc trưng đáng khai thác; null nếu chưa biết/không áp dụng."
+        },
+        "source_kind": {
+          "type": "string",
+          "enum": [
+            "in_repo",
+            "external_download",
+            "external_api",
+            "generated",
+            "reference_only",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "origin_status": {
+          "type": "string",
+          "enum": [
+            "repo_native",
+            "upstream_reuse",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "source_key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Định danh logic ổn định trong cùng repository, ưu tiên path + symbol/registry key; không dùng tên hiển thị hay số thứ tự. Importer dùng canonical_id + source_key; đổi đường dẫn cần đối chiếu thủ công."
+        },
+        "resource_locator": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "URL chính truy cập trực tiếp đối tượng này, không chỉ trang chủ repository chứa nó. Phải trùng URL của một source_links có vai trò phù hợp và status verified/located. null chỉ khi chưa xác định được đích; ghi lý do và trạng thái chưa xác minh. Ưu tiên code/file/symbol theo commit và dòng nếu có; với tài nguyên ngoài ưu tiên upstream gốc."
+        },
+        "source_links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source_link"
+          },
+          "minItems": 1,
+          "description": "Các URL thực tế ghi trực tiếp trong hồ sơ. Mỗi link có vai trò, trạng thái, ID bằng chứng. Đường dẫn chính phải khớp một link phù hợp. Với LEGO trong repo ưu tiên implementation/definition; không lấy upstream của thư viện phụ thuộc thay cho code triển khai LEGO."
+        },
+        "source_locations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "ID LEGO hoặc external_dependency mà thành phần thực sự liên hệ; không lặp mô tả thư viện."
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fact_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_source"
+          },
+          "minItems": 1,
+          "description": "Nguồn của từng dữ kiện quan trọng; dùng pointer tới dữ kiện độc lập, không dùng một pointer chung thay thế mọi nguồn."
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "documented",
+            "static_verified",
+            "runtime_verified",
+            "inferred",
+            "unverified"
+          ]
+        },
+        "catalog_status": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "needs_review",
+            "reference_only"
+          ]
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/detail"
+          }
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/port"
+          },
+          "description": "Đầu vào của chính LEGO, không phải của toàn repository; ghi khi có căn cứ."
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/port"
+          },
+          "description": "Đầu ra của chính LEGO, không phải của toàn repository; ghi khi có căn cứ."
+        },
+        "invocation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "license": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runtime": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "video_use_cases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Ứng dụng cụ thể liên quan sản xuất video; phân biệt đề xuất và khả năng đã chứng minh."
+        },
+        "reuse_mode": {
+          "type": "string",
+          "enum": [
+            "direct",
+            "adapter_needed",
+            "extract_and_modify",
+            "knowledge_only",
+            "reference_only",
+            "not_reusable",
+            "unknown"
+          ]
+        },
+        "reuse_steps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Các bước khai thác tối thiểu nếu đã xác định; không viết tutorial hoặc pipeline mới mặc định."
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        },
+        "extensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/detail"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "original_name",
+        "name_origin",
+        "type",
+        "custom_type",
+        "level",
+        "domains",
+        "purpose",
+        "mechanism",
+        "source_kind",
+        "origin_status",
+        "source_key",
+        "resource_locator",
+        "source_links",
+        "source_locations",
+        "dependencies",
+        "evidence_ids",
+        "fact_sources",
+        "verification",
+        "catalog_status",
+        "parameters",
+        "inputs",
+        "outputs",
+        "invocation",
+        "license",
+        "runtime",
+        "video_use_cases",
+        "reuse_mode",
+        "reuse_steps",
+        "limitations",
+        "priority",
+        "extensions"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "other"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "custom_type": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "custom_type": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "catalog_status": {
+                "const": "ready"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "source_links": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "implementation",
+                        "definition",
+                        "model_card",
+                        "download",
+                        "upstream_repository",
+                        "reference"
+                      ]
+                    },
+                    "status": {
+                      "const": "verified"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "status"
+                  ]
+                },
+                "minContains": 1
+              },
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "verification": {
+                "enum": [
+                  "documented",
+                  "static_verified",
+                  "runtime_verified"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verification": {
+                "enum": [
+                  "documented",
+                  "static_verified",
+                  "runtime_verified"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name_origin": {
+                "enum": [
+                  "author_defined",
+                  "source_identifier"
+                ]
+              }
+            },
+            "required": [
+              "name_origin"
+            ]
+          },
+          "then": {
+            "properties": {
+              "original_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fact_sources": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "field_pointer": {
+                      "const": "/name"
+                    },
+                    "status": {
+                      "const": "source_supported"
+                    }
+                  },
+                  "required": [
+                    "field_pointer",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name_origin": {
+                "enum": [
+                  "analyst_assigned",
+                  "unverified"
+                ]
+              }
+            },
+            "required": [
+              "name_origin"
+            ]
+          },
+          "then": {
+            "properties": {
+              "original_name": {
+                "type": "null"
+              },
+              "fact_sources": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "field_pointer": {
+                      "const": "/name"
+                    },
+                    "status": {
+                      "enum": [
+                        "inferred",
+                        "unverified"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "field_pointer",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "resource_locator": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "resource_locator"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_links": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "implementation",
+                        "definition",
+                        "model_card",
+                        "download",
+                        "upstream_repository",
+                        "reference"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "verified",
+                        "located"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "catalog_status": {
+                "const": "ready"
+              }
+            },
+            "required": [
+              "catalog_status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "resource_locator": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+              },
+              "name_origin": {
+                "enum": [
+                  "author_defined",
+                  "source_identifier",
+                  "analyst_assigned"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_kind": {
+                "const": "in_repo"
+              },
+              "resource_locator": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_kind",
+              "resource_locator"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_links": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "implementation",
+                        "definition"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "verified",
+                        "located"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "Hồ sơ LEGO: ưu tiên định danh, phân loại, chức năng, nguyên lý, nguồn code, quan hệ upstream và bằng chứng; các trường khai thác bổ trợ ghi ngắn theo mức liên quan. Không lặp kiến thức nền đã có. Không tự gán quyền sử dụng, khả năng chạy hay kết nối."
+    },
+    "group": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "component_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "shared_purpose": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variant_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "enumeration_complete": {
+          "type": "boolean"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fact_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_source"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "component_ids",
+        "shared_purpose",
+        "variant_count",
+        "enumeration_complete",
+        "evidence_ids",
+        "fact_sources"
+      ],
+      "additionalProperties": false
+    },
+    "external": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Tên chính: giữ nguyên chính tả, hoa/thường và namespace do tác giả/nhà phát hành công bố; nếu không có tên riêng, ưu tiên định danh nguồn có thật. Chỉ đặt tên mô tả khi không có tên phù hợp; không tự đặt tên cho tài nguyên upstream đã có tên."
+        },
+        "original_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Tên gốc chính xác theo nguồn, hoặc định danh code/package/model thực tế. null nếu tên do người phân tích đặt hoặc chưa xác minh. Không dịch, không sửa tên gốc."
+        },
+        "name_origin": {
+          "enum": [
+            "author_defined",
+            "source_identifier",
+            "analyst_assigned",
+            "unverified"
+          ],
+          "description": "author_defined: tên tác giả công bố; source_identifier: symbol/package/model ID thực tế; analyst_assigned: nhãn mô tả do phân tích đặt vì không có tên riêng phù hợp trong nguồn đã đọc; unverified: chưa đủ căn cứ tên. Không coi nhãn phân tích là tên chính thức."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "library",
+            "api",
+            "model",
+            "asset",
+            "runtime",
+            "tool",
+            "service",
+            "other"
+          ]
+        },
+        "locator": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "URL chính truy cập trực tiếp đối tượng này, không chỉ trang chủ repository chứa nó. Phải trùng URL của một source_links có vai trò phù hợp và status verified/located. null chỉ khi chưa xác định được đích; ghi lý do và trạng thái chưa xác minh. Ưu tiên code/file/symbol theo commit và dòng nếu có; với tài nguyên ngoài ưu tiên upstream gốc."
+        },
+        "source_links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source_link"
+          },
+          "minItems": 1,
+          "description": "Các URL thực tế ghi trực tiếp trong hồ sơ. Mỗi link có vai trò, trạng thái, ID bằng chứng. Đường dẫn chính phải khớp một link phù hợp. Với LEGO trong repo ưu tiên implementation/definition; không lấy upstream của thư viện phụ thuộc thay cho code triển khai LEGO."
+        },
+        "upstream_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "origin_status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "located",
+            "unresolved"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fact_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_source"
+          },
+          "minItems": 1
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "documented",
+            "static_verified",
+            "runtime_verified",
+            "inferred",
+            "unverified"
+          ]
+        },
+        "required": {
+          "type": "string",
+          "enum": [
+            "required",
+            "optional",
+            "conditional",
+            "unknown"
+          ]
+        },
+        "data_sent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "network_phase": {
+          "type": "string",
+          "enum": [
+            "install",
+            "startup",
+            "runtime",
+            "none",
+            "multiple",
+            "unknown"
+          ]
+        },
+        "license": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cost": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "original_name",
+        "name_origin",
+        "kind",
+        "locator",
+        "source_links",
+        "upstream_id",
+        "origin_status",
+        "version",
+        "evidence_ids",
+        "fact_sources",
+        "verification",
+        "required",
+        "data_sent",
+        "network_phase",
+        "license",
+        "cost"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "origin_status": {
+                "enum": [
+                  "verified",
+                  "located"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "source_links": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "upstream_repository",
+                        "official_docs",
+                        "package_registry",
+                        "model_card",
+                        "download"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "verified",
+                        "located"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verification": {
+                "enum": [
+                  "documented",
+                  "static_verified",
+                  "runtime_verified"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name_origin": {
+                "enum": [
+                  "author_defined",
+                  "source_identifier"
+                ]
+              }
+            },
+            "required": [
+              "name_origin"
+            ]
+          },
+          "then": {
+            "properties": {
+              "original_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fact_sources": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "field_pointer": {
+                      "const": "/name"
+                    },
+                    "status": {
+                      "const": "source_supported"
+                    }
+                  },
+                  "required": [
+                    "field_pointer",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "name_origin": {
+                "enum": [
+                  "analyst_assigned",
+                  "unverified"
+                ]
+              }
+            },
+            "required": [
+              "name_origin"
+            ]
+          },
+          "then": {
+            "properties": {
+              "original_name": {
+                "type": "null"
+              },
+              "fact_sources": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "field_pointer": {
+                      "const": "/name"
+                    },
+                    "status": {
+                      "enum": [
+                        "inferred",
+                        "unverified"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "field_pointer",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "locator": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "locator"
+            ]
+          },
+          "then": {
+            "properties": {
+              "source_links": {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "upstream_repository",
+                        "official_docs",
+                        "package_registry",
+                        "model_card",
+                        "download"
+                      ]
+                    },
+                    "status": {
+                      "enum": [
+                        "verified",
+                        "located"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "status"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "origin_status": {
+                "enum": [
+                  "verified",
+                  "located"
+                ]
+              }
+            },
+            "required": [
+              "origin_status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "locator": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "relation": {
+      "type": "object",
+      "properties": {
+        "from_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "to_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "depends_on",
+            "calls",
+            "implements",
+            "contains",
+            "produces_for",
+            "consumes_from",
+            "uses",
+            "requires_adapter",
+            "candidate_replacement",
+            "other"
+          ]
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "documented",
+            "static_verified",
+            "runtime_verified",
+            "inferred",
+            "unverified"
+          ]
+        },
+        "fact_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_source"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "from_id",
+        "to_id",
+        "type",
+        "explanation",
+        "evidence_ids",
+        "verification",
+        "fact_sources"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "verification": {
+                "enum": [
+                  "documented",
+                  "static_verified",
+                  "runtime_verified"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "symbol": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line_start": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "line_end": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "source_code",
+            "documentation",
+            "manifest",
+            "registry",
+            "test",
+            "runtime_observation",
+            "external_source"
+          ]
+        },
+        "finding": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "located",
+            "unavailable"
+          ]
+        },
+        "source_repository_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_commit": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{40}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "symbol",
+        "line_start",
+        "line_end",
+        "url",
+        "kind",
+        "finding",
+        "source_status",
+        "source_repository_url",
+        "source_commit",
+        "source_note"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source_status": {
+                "enum": [
+                  "verified",
+                  "located"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "source_note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "source_code"
+              },
+              "source_status": {
+                "const": "verified"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_repository_url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+              },
+              "source_commit": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{40}$"
+              },
+              "line_start": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "line_end": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "url": {
+                "allOf": [
+                  {
+                    "type": "string",
+                    "format": "uri",
+                    "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+                  },
+                  {
+                    "pattern": "/blob/[0-9a-fA-F]{40}/.+#L[0-9]+(?:-L[0-9]+)?$"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "source_link": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "implementation",
+            "definition",
+            "upstream_repository",
+            "official_docs",
+            "package_registry",
+            "model_card",
+            "download",
+            "license",
+            "demo",
+            "reference",
+            "other"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "located",
+            "unresolved",
+            "not_applicable"
+          ],
+          "description": "verified = đã mở đúng đích và xác nhận vai trò; located = chỉ tìm thấy/được khai báo, chưa xác nhận; unresolved = chưa có URL; not_applicable = không áp dụng."
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "required": [
+        "role",
+        "label",
+        "url",
+        "status",
+        "evidence_ids",
+        "note"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "verified",
+                  "located"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "url": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "verified"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fact_source": {
+      "type": "object",
+      "properties": {
+        "field_pointer": {
+          "type": "string",
+          "pattern": "^/",
+          "description": "JSON Pointer tương đối với object chứa fact_sources; ví dụ /purpose, /inputs/0/format, /main_functions/0. Không gộp các dữ kiện độc lập vào một pointer chung."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "source_supported",
+            "inferred",
+            "unverified",
+            "not_applicable"
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      },
+      "required": [
+        "field_pointer",
+        "status",
+        "evidence_ids",
+        "note"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "source_supported"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "port": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "data_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit_or_constraints": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "data_type",
+        "format",
+        "unit_or_constraints"
+      ],
+      "additionalProperties": false
+    },
+    "detail": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "key",
+        "value",
+        "evidence_ids"
+      ],
+      "additionalProperties": false
+    },
+    "scope_item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path_or_group": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "source",
+            "skill",
+            "asset",
+            "model",
+            "template",
+            "manifest",
+            "test",
+            "docs",
+            "generated",
+            "vendor",
+            "other"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "indexed",
+            "analyzed",
+            "deferred",
+            "excluded",
+            "unavailable"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "component_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "file_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "content_coverage": {
+          "type": "string",
+          "enum": [
+            "full",
+            "partial",
+            "none",
+            "unknown"
+          ]
+        },
+        "source_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://[^\\s/]+(?:/[^\\s]*)?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "path_or_group",
+        "kind",
+        "status",
+        "reason",
+        "component_ids",
+        "file_count",
+        "content_coverage",
+        "source_url"
+      ],
+      "additionalProperties": false
+    },
+    "gap": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "next_action": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "scope_id",
+        "description",
+        "reason",
+        "next_action"
+      ],
+      "additionalProperties": false
+    },
+    "risk": {
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "license",
+            "security",
+            "privacy",
+            "cost",
+            "hardware",
+            "compatibility",
+            "other"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "affected_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "mitigation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "documented",
+            "static_verified",
+            "runtime_verified",
+            "inferred",
+            "unverified"
+          ]
+        },
+        "fact_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_source"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "category",
+        "description",
+        "affected_ids",
+        "mitigation",
+        "evidence_ids",
+        "verification",
+        "fact_sources"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "verification": {
+                "enum": [
+                  "documented",
+                  "static_verified",
+                  "runtime_verified"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "pipeline": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "component_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "external_or_other_tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "connection_method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "missing_adapters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "expected_result": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification": {
+          "type": "string",
+          "enum": [
+            "proposal",
+            "static_verified",
+            "runtime_verified"
+          ]
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "fact_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact_source"
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "name",
+        "component_ids",
+        "external_or_other_tools",
+        "connection_method",
+        "missing_adapters",
+        "expected_result",
+        "verification",
+        "evidence_ids",
+        "fact_sources"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
